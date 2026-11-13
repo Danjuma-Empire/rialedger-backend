@@ -1,6 +1,3 @@
-# rialedger-backend
-RIA LEDGER Backend
-
 # RIA Ledger backend
 
 The backend owns RIA Ledger's tenant boundary, PostgreSQL schema, accounting rules, and transactional API. It uses Supabase PostgreSQL with `FORCE ROW LEVEL SECURITY` on every business table.
