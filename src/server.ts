@@ -1,5 +1,6 @@
 import Fastify from "fastify";
 import { cashbookEntrySchema } from "./cashbook.js";
+import { createWorkspaceSchema } from "./workspaces.js";
 
 export function buildServer() {
   const server = Fastify({ logger: true });
@@ -24,6 +25,17 @@ export function buildServer() {
       return reply.code(503).send({ error: "Supabase is not configured", code: "DATABASE_NOT_CONFIGURED" });
     }
     return reply.code(201).send({ entry: parsed.data });
+  });
+
+  server.post("/api/workspaces", async (request, reply) => {
+    const parsed = createWorkspaceSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.code(422).send({ error: "Invalid workspace", issues: parsed.error.issues });
+    }
+    if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      return reply.code(503).send({ error: "Supabase is not configured", code: "DATABASE_NOT_CONFIGURED" });
+    }
+    return reply.code(201).send({ workspace: parsed.data });
   });
 
   return server;
