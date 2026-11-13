@@ -1,4 +1,5 @@
 import Fastify from "fastify";
+import { adminOverviewQuerySchema, assertSuperAdmin } from "./admin.js";
 import { signInSchema } from "./auth.js";
 import { cashbookEntrySchema } from "./cashbook.js";
 import { createWorkspaceSchema } from "./workspaces.js";
@@ -23,6 +24,22 @@ export function buildServer() {
       return reply.code(503).send({ error: "Supabase Auth is not configured", code: "AUTH_NOT_CONFIGURED" });
     }
     return reply.code(501).send({ error: "Supabase Auth adapter pending configuration" });
+  });
+
+  server.get("/api/admin/overview", async (request, reply) => {
+    try {
+      assertSuperAdmin(request.headers["x-platform-role"] as string | undefined);
+    } catch {
+      return reply.code(403).send({ error: "SUPER_ADMIN access required" });
+    }
+    const parsed = adminOverviewQuerySchema.safeParse(request.query);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: "Invalid admin filter", issues: parsed.error.issues });
+    }
+    if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      return reply.code(503).send({ error: "Supabase is not configured", code: "DATABASE_NOT_CONFIGURED" });
+    }
+    return reply.send({ filters: parsed.data, metrics: {}, businesses: [] });
   });
 
   server.post<{ Params: { workspaceId: string } }>("/api/workspaces/:workspaceId/cashbook", async (request, reply) => {
