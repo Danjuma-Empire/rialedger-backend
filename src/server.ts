@@ -5,7 +5,7 @@ import { signInSchema } from "./auth.js";
 import { cashbookEntrySchema } from "./cashbook.js";
 import { customerSchema } from "./customers.js";
 import { reportPeriodSchema } from "./reports.js";
-import { checkSupabaseConnection } from "./supabase.js";
+import { checkSupabaseConnection, getSupabaseAuthClient } from "./supabase.js";
 import { createWorkspaceSchema } from "./workspaces.js";
 
 export function buildServer() {
@@ -24,10 +24,13 @@ export function buildServer() {
     if (!parsed.success) {
       return reply.code(422).send({ error: "Invalid sign-in payload", issues: parsed.error.issues });
     }
-    if (!process.env.SUPABASE_URL || !process.env.SUPABASE_ANON_KEY) {
+    const authClient = getSupabaseAuthClient();
+    if (!authClient) {
       return reply.code(503).send({ error: "Supabase Auth is not configured", code: "AUTH_NOT_CONFIGURED" });
     }
-    return reply.code(501).send({ error: "Supabase Auth adapter pending configuration" });
+    const { data, error } = await authClient.auth.signInWithPassword(parsed.data);
+    if (error) return reply.code(401).send({ error: error.message, code: "INVALID_CREDENTIALS" });
+    return reply.send({ session: data.session, user: data.user });
   });
 
   server.get("/api/admin/overview", async (request, reply) => {

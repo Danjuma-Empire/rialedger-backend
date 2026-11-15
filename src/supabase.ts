@@ -10,6 +10,13 @@ export function getSupabaseServerClient(): SupabaseClient | null {
   });
 }
 
+export function getSupabaseAuthClient(): SupabaseClient | null {
+  const url = process.env.SUPABASE_URL;
+  const anonKey = process.env.SUPABASE_ANON_KEY;
+  if (!url || !anonKey) return null;
+  return createClient(url, anonKey, { auth: { autoRefreshToken: false, persistSession: false } });
+}
+
 export async function checkSupabaseConnection() {
   const client = getSupabaseServerClient();
   if (!client) return { status: "not_configured" as const };
