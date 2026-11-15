@@ -13,6 +13,8 @@ npm run build
 
 Start the health endpoint with `npm run dev`; it listens on `http://localhost:4000/api/health`.
 
+After setting `DATABASE_URL`, apply the checked-in schema with `npm run db:migrate`. For local IPv4 environments, use the Supabase **Connect -> Session pooler** connection string rather than a direct IPv6 database connection.
+
 ## Financial model
 
 - All money is stored as PostgreSQL `BIGINT` minor units (Kobo).

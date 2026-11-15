@@ -1,21 +1,23 @@
+import "dotenv/config";
 import Fastify from "fastify";
 import { adminOverviewQuerySchema, assertSuperAdmin } from "./admin.js";
 import { signInSchema } from "./auth.js";
 import { cashbookEntrySchema } from "./cashbook.js";
 import { customerSchema } from "./customers.js";
 import { reportPeriodSchema } from "./reports.js";
+import { checkSupabaseConnection } from "./supabase.js";
 import { createWorkspaceSchema } from "./workspaces.js";
 
 export function buildServer() {
   const server = Fastify({ logger: true });
 
-  server.get("/api/health", async () => ({
-    status: "ok",
-    services: {
-      api: "ok",
-      database: process.env.DATABASE_URL ? "configured" : "not_configured",
-    },
-  }));
+  server.get("/api/health", async (_request, reply) => {
+    const database = await checkSupabaseConnection();
+    return reply.code(database.status === "error" ? 503 : 200).send({
+      status: database.status === "error" ? "degraded" : "ok",
+      services: { api: "ok", database },
+    });
+  });
 
   server.post("/api/auth/sign-in", async (request, reply) => {
     const parsed = signInSchema.safeParse(request.body);
