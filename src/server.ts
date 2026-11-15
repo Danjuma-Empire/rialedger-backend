@@ -3,6 +3,7 @@ import { adminOverviewQuerySchema, assertSuperAdmin } from "./admin.js";
 import { signInSchema } from "./auth.js";
 import { cashbookEntrySchema } from "./cashbook.js";
 import { customerSchema } from "./customers.js";
+import { reportPeriodSchema } from "./reports.js";
 import { createWorkspaceSchema } from "./workspaces.js";
 
 export function buildServer() {
@@ -41,6 +42,17 @@ export function buildServer() {
       return reply.code(503).send({ error: "Supabase is not configured", code: "DATABASE_NOT_CONFIGURED" });
     }
     return reply.send({ filters: parsed.data, metrics: {}, businesses: [] });
+  });
+
+  server.get<{ Params: { workspaceId: string } }>("/api/workspaces/:workspaceId/reports/pnl", async (request, reply) => {
+    const parsed = reportPeriodSchema.safeParse(request.query);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: "Invalid report period", issues: parsed.error.issues });
+    }
+    if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      return reply.code(503).send({ error: "Supabase is not configured", code: "DATABASE_NOT_CONFIGURED" });
+    }
+    return reply.send({ workspaceId: request.params.workspaceId, period: parsed.data });
   });
 
   server.post<{ Params: { workspaceId: string } }>("/api/workspaces/:workspaceId/cashbook", async (request, reply) => {
