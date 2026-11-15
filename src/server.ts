@@ -2,6 +2,7 @@ import Fastify from "fastify";
 import { adminOverviewQuerySchema, assertSuperAdmin } from "./admin.js";
 import { signInSchema } from "./auth.js";
 import { cashbookEntrySchema } from "./cashbook.js";
+import { customerSchema } from "./customers.js";
 import { createWorkspaceSchema } from "./workspaces.js";
 
 export function buildServer() {
@@ -54,6 +55,20 @@ export function buildServer() {
       return reply.code(503).send({ error: "Supabase is not configured", code: "DATABASE_NOT_CONFIGURED" });
     }
     return reply.code(201).send({ entry: parsed.data });
+  });
+
+  server.post<{ Params: { workspaceId: string } }>("/api/workspaces/:workspaceId/customers", async (request, reply) => {
+    const parsed = customerSchema.safeParse({
+      ...(request.body as object),
+      workspaceId: request.params.workspaceId,
+    });
+    if (!parsed.success) {
+      return reply.code(422).send({ error: "Invalid customer", issues: parsed.error.issues });
+    }
+    if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      return reply.code(503).send({ error: "Supabase is not configured", code: "DATABASE_NOT_CONFIGURED" });
+    }
+    return reply.code(201).send({ customer: parsed.data });
   });
 
   server.post("/api/workspaces", async (request, reply) => {
